@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { AppError } from '../../errors.js';
+import { parseBinaryPlace, RBXL_MAGIC } from '../../place/binaryParser.js';
 import { parsePlaceDocument } from '../../place/model.js';
+import { serializeXml } from '../../place/xml.js';
 import { loadDocument, tool, type McpToolDefinition } from '../context.js';
 
 export const backupTools: McpToolDefinition[] = [
@@ -42,14 +44,17 @@ export const backupTools: McpToolDefinition[] = [
     type: 'object', required: ['snapshotId', 'confirm'], properties: { snapshotId: { type: 'string' }, confirm: { type: 'boolean' } },
   }, async (a, ctx) => {
     if (a.confirm !== true) throw new AppError('VALIDATION_ERROR', 'Restoring a snapshot requires { "confirm": true }');
-    const { projectId, row } = await loadDocument(ctx);
+    const { projectId } = await loadDocument(ctx);
     const snap = await ctx.db.query<{ content: Buffer; label: string }>(
       'SELECT content, label FROM project_snapshots WHERE id=$1 AND user_id=$2 AND project_id=$3',
       [a.snapshotId, ctx.session.userId, projectId],
     );
     if (!snap.rows.length) throw new AppError('NOT_FOUND', 'Snapshot not found for this project');
     const buf = snap.rows[0].content;
-    const doc = parsePlaceDocument(buf);
+    const xmlBuffer = buf.subarray(0, RBXL_MAGIC.length).equals(RBXL_MAGIC)
+      ? Buffer.from(serializeXml(parseBinaryPlace(buf).xml), 'utf8')
+      : buf;
+    const doc = parsePlaceDocument(xmlBuffer);
     const stored = { format: 'rbxlx' as const, xml: doc.xml, nextReferent: doc.nextReferent, warnings: doc.warnings };
     await ctx.db.query(
       'UPDATE projects SET document=$1, current_revision=current_revision+1, dirty=true, updated_at=now() WHERE id=$2',
