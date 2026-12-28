@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import '../core/api.dart';
@@ -142,9 +143,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         autocorrect: false,
                         decoration: const InputDecoration(
                           labelText: 'TÜRK STÜDİO API adresi',
-                          hintText: 'http://192.168.1.20:8080',
+                          hintText: defaultTargetPlatform == TargetPlatform.iOS
+                              ? 'Simülatör: localhost:8080 · iPhone: 192.168.1.20:8080'
+                              : 'Android emülatörü: 10.0.2.2:8080',
                           prefixIcon: Icon(Icons.dns_outlined, size: 20, color: TurkTheme.muted),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        defaultTargetPlatform == TargetPlatform.iOS
+                            ? 'iOS simülatörü host bilgisayara localhost ile erişir. Gerçek iPhone’da aynı Wi-Fi’daki bilgisayarın IP’sini girin; örn. http://192.168.1.20:8080.'
+                            : 'Android emülatöründe 10.0.2.2 kullanılır. Fiziksel cihazda bilgisayarın Wi-Fi IP adresini girin.',
+                        style: const TextStyle(color: TurkTheme.muted, fontSize: 11, height: 1.4),
                       ),
                       const SizedBox(height: 10),
                       Row(children: [

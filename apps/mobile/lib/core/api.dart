@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -20,8 +21,25 @@ class ApiException implements Exception {
 /// The API server address is user-configurable and persisted locally so the app can
 /// reach a LAN computer, emulator host, or deployed backend without rebuilding.
 class TurkApi {
+  static const _buildTimeApiUrl = String.fromEnvironment('TURK_STUDIO_API');
+  static const _androidEmulatorUrl = 'http://10.0.2.2:8080';
+
+  static String get _platformDefaultApiUrl {
+    if (_buildTimeApiUrl.trim().isNotEmpty) return _buildTimeApiUrl.trim();
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS:
+        // localhost resolves to the Mac host from the iOS Simulator.
+        // Physical iPhones must use the computer's LAN IP (configured in the sign-in form).
+        return 'http://localhost:8080';
+      case TargetPlatform.android:
+        return _androidEmulatorUrl;
+      default:
+        return 'http://localhost:8080';
+    }
+  }
+
   TurkApi({String? baseUrl, FlutterSecureStorage? storage})
-      : defaultBaseUrl = baseUrl ?? const String.fromEnvironment('TURK_STUDIO_API', defaultValue: 'http://10.0.2.2:8080'),
+      : defaultBaseUrl = baseUrl ?? _platformDefaultApiUrl,
         _storage = storage ?? const FlutterSecureStorage(
           aOptions: AndroidOptions(encryptedSharedPreferences: true),
           iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
@@ -37,7 +55,14 @@ class TurkApi {
   /// Persisted server base URL (falls back to the compile-time dart-define default).
   Future<String> get serverUrl async {
     final saved = await _storage.read(key: _serverUrlKey);
-    if (saved != null && saved.trim().isNotEmpty) return saved.trim().replaceAll(RegExp(r'/+$'), '');
+    final cleanSaved = saved?.trim().replaceAll(RegExp(r'/+$'), '');
+    // Older builds saved the Android-emulator-only URL after an iOS sign-in attempt.
+    // Migrate that stale value automatically so the iOS Simulator gets its host URL.
+    if (defaultTargetPlatform == TargetPlatform.iOS && cleanSaved == _androidEmulatorUrl) {
+      await _storage.write(key: _serverUrlKey, value: defaultBaseUrl);
+      return defaultBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    }
+    if (cleanSaved != null && cleanSaved.isNotEmpty) return cleanSaved;
     return defaultBaseUrl.replaceAll(RegExp(r'/+$'), '');
   }
 
@@ -88,9 +113,15 @@ class TurkApi {
   static String friendlyError(Object error) {
     if (error is ApiException) return error.message;
     if (error is TimeoutException) {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return 'iOS API bağlantısı zaman aşımına uğradı. Simülatörde localhost:8080; gerçek iPhone’da aynı Wi-Fi’daki bilgisayarın IP adresini (örn. http://192.168.1.20:8080) kullanın. API sunucusu açık ve 8080/TCP güvenlik duvarında izinli olmalı.';
+      }
       return 'Sunucu zaman aşımına uğradı. Sunucu adresini kontrol edin veya tekrar deneyin.';
     }
     if (error is SocketException) {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return 'iOS API sunucusuna ulaşılamadı. iOS simülatöründe localhost:8080 kullanılır; gerçek iPhone’da aynı Wi-Fi’daki bilgisayarın IP adresini girin (örn. http://192.168.1.20:8080) ve Windows güvenlik duvarında 8080/TCP’ye izin verin.';
+      }
       return 'Sunucuya bağlanılamadı ($error). Sunucu adresini ve ağ bağlantısını kontrol edin.';
     }
     if (error is http.ClientException) {

@@ -120,8 +120,10 @@ npm run docs:mcp   # docs/MCP_TOOLS.md dosyasını registry'den üretir
 ```bash
 cd apps/mobile
 flutter pub get
-flutter run --dart-define=TURK_STUDIO_API=http://10.0.2.2:8080   # Android emülatörü; iOS'ta http://localhost:8080
+flutter run   # Android emülatörü: 10.0.2.2:8080; iOS simülatörü: localhost:8080
 ```
+
+Gerçek iPhone/iPad kullanıyorsanız giriş ekranındaki **TÜRK STÜDİO API adresi** alanına backend çalışan bilgisayarın aynı Wi-Fi ağındaki IPv4 adresini girin (ör. `http://192.168.1.20:8080`) ve **Bağlantıyı Test Et** düğmesine basın. Backend `0.0.0.0:8080` üzerinde dinler; Windows Güvenlik Duvarı'nda gelen TCP 8080'e izin verin. iOS simülatöründeki `localhost`, yalnızca simülatörün çalıştığı Mac bilgisayara işaret eder; fiziksel iPhone'da `localhost` veya Android'e özel `10.0.2.2` kullanılmaz.
 
 `android/` ve `ios/` klasörleri depoda tutulmaz; CI (veya geliştirici) `flutter create --org com.turkstudio --project-name turk_studio --platforms=android,ios .` ile üretir ve `python3 tool/patch_platforms.py` ile `turkstudio://oauth` deep-link'i eklenir.
 

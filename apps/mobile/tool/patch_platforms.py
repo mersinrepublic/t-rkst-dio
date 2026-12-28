@@ -48,6 +48,10 @@ ATS = """\t<key>NSAppTransportSecurity</key>
 \t</dict>
 """
 
+LOCAL_NETWORK = """\t<key>NSLocalNetworkUsageDescription</key>
+\t<string>Connect to the TÜRK STÜDİO API server on your local Wi-Fi network.</string>
+"""
+
 
 def patch_android() -> None:
     manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
@@ -95,6 +99,8 @@ def patch_ios() -> None:
         additions += URL_TYPES
     if "NSAppTransportSecurity" not in text:
         additions += ATS
+    if "NSLocalNetworkUsageDescription" not in text:
+        additions += LOCAL_NETWORK
     if additions:
         text = text.replace(marker, additions + marker, 1)
         plist.write_text(text, encoding="utf-8")
