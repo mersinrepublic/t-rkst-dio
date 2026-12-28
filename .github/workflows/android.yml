@@ -46,6 +46,9 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Raise plugin compileSdk to 36 (required by Flutter 3.50 AndroidX)
+        run: python3 tool/patch_plugin_gradle.py
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
