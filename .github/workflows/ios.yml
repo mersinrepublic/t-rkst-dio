@@ -20,8 +20,8 @@ concurrency:
 jobs:
   ios:
     name: Build unsigned iOS IPA
-    # macos-latest is the best-provisioned macOS runner pool (Xcode + CocoaPods preinstalled).
-    runs-on: macos-latest
+    # Pin to the macos-15 hosted pool; macos-latest arm64 capacity has left this build queued for hours.
+    runs-on: macos-15
     defaults:
       run:
         working-directory: apps/mobile
