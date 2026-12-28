@@ -2,14 +2,15 @@ import type { AppConfig } from '../config.js';
 import type { Db } from '../db/postgres.js';
 import type { Cache } from '../db/redis.js';
 import { AppError } from '../errors.js';
-import { detectPlaceFile } from '../place/binary.js';
+import { detectPlaceFile, type PlaceFileFormat } from '../place/binary.js';
+import { parseBinaryPlace, wrapXmlModelInWorkspace } from '../place/binaryParser.js';
 import {
   allHandles, findService, getNode, nodeSummary, parsePlaceDocument,
   rootHandles, serializePlaceDocument, type PlaceDocument,
 } from '../place/model.js';
 import { applyOperation, listScripts, publishWarnings, type PlaceOperation } from '../place/operations.js';
 import { readEditorProperties, readScriptSource } from '../place/properties.js';
-import type { XmlElement } from '../place/xml.js';
+import { serializeXml, type XmlElement } from '../place/xml.js';
 import { RobloxCloudClient, type EndpointName } from '../roblox/client.js';
 import type { RobloxOAuth } from '../roblox/oauth.js';
 import type { Session, SessionService } from './session.js';
@@ -335,7 +336,7 @@ export class ProjectService {
 
   private async loadProjectRow(session: Session, projectId: string) {
     const res = await this.db.query<{
-      id: string; universe_id: string; place_id: string; source_format: 'rbxlx' | 'rbxl';
+      id: string; universe_id: string; place_id: string; source_format: PlaceFileFormat;
       original_file_sha256: string; original_file: Buffer; document: StoredDocument | null;
       base_version: string | null; current_revision: number; dirty: boolean; updated_at: Date;
     }>('SELECT * FROM projects WHERE id=$1 AND user_id=$2', [projectId, session.userId]);
@@ -343,19 +344,35 @@ export class ProjectService {
     return res.rows[0];
   }
 
-  /** Imports a genuine user-exported .rbxlx or .rbxl file. Never generates fake place content. */
-  async importProject(session: Session, universeId: string, placeId: string, buffer: Buffer) {
+  /** Imports a genuine user-exported .rbxl/.rbxlx/.rbxm/.rbxmx file. Never generates fake place content. */
+  async importProject(session: Session, universeId: string, placeId: string, buffer: Buffer, filename?: string) {
     await this.ensureUniverseAllowed(session, universeId);
     await this.cloud(session).call('getPlace', { universeId, placeId });
-    const detected = detectPlaceFile(buffer, this.config.maxPlaceFileBytes);
-    let storedDoc: StoredDocument | null = null;
-    let summary: Record<string, unknown> | null = null;
-
-    if (detected.format === 'rbxlx') {
-      const doc = parsePlaceDocument(buffer);
-      storedDoc = { format: 'rbxlx', xml: doc.xml, nextReferent: doc.nextReferent, warnings: doc.warnings, newline: doc.newline };
-      summary = this.summarizeDocument(doc);
+    const detected = detectPlaceFile(buffer, this.config.maxPlaceFileBytes, filename);
+    const binaryWarnings: string[] = [];
+    let xmlBuffer = buffer;
+    if (detected.format === 'rbxl' || detected.format === 'rbxm') {
+      const parsed = parseBinaryPlace(buffer, detected.format === 'rbxm');
+      binaryWarnings.push(...parsed.warnings);
+      xmlBuffer = Buffer.from(serializeXml(parsed.xml), 'utf8');
+    } else if (detected.format === 'rbxmx') {
+      // A model XML file has unparented root instances; place them under Workspace
+      // before creating the editor document so it behaves like an inserted Studio model.
+      try {
+        xmlBuffer = wrapXmlModelInWorkspace(buffer);
+      } catch (err) {
+        throw new AppError('VALIDATION_ERROR', `Invalid .rbxmx XML: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
+    const doc = parsePlaceDocument(xmlBuffer);
+    doc.warnings.unshift(...binaryWarnings);
+    if (detected.format === 'rbxm' || detected.format === 'rbxmx') {
+      doc.warnings.push('Model file imported into Workspace; publish sends a valid place (.rbxlx) with the model inside Workspace.');
+    }
+    const storedDoc: StoredDocument = {
+      format: 'rbxlx', xml: doc.xml, nextReferent: doc.nextReferent, warnings: doc.warnings, newline: doc.newline,
+    };
+    const summary = this.summarizeDocument(doc);
 
     let baseVersion: string | null = null;
     try {
@@ -381,7 +398,7 @@ export class ProjectService {
          current_revision=projects.current_revision + 1, dirty=false, updated_at=now()
        RETURNING id`,
       [session.userId, universeId, placeId, detected.format, detected.sha256, buffer,
-        storedDoc ? JSON.stringify(storedDoc) : null, baseVersion],
+        JSON.stringify(storedDoc), baseVersion],
     );
     const projectId = res.rows[0].id;
     await this.db.query(
@@ -402,11 +419,9 @@ export class ProjectService {
       sha256: detected.sha256,
       size: detected.size,
       baseVersion,
-      editable: detected.format === 'rbxlx',
+      editable: true,
       summary,
-      warnings: detected.format === 'rbxl'
-        ? ['Binary .rbxl files support unmodified passthrough publishing only. Export as .rbxlx from Roblox Studio (File → Export to File → XML) to edit instances in TÜRK STÜDİO.']
-        : (storedDoc?.warnings ?? []),
+      warnings: doc.warnings,
     };
   }
 
@@ -434,7 +449,7 @@ export class ProjectService {
       currentRevision: row.current_revision,
       dirty: row.dirty,
       editable: Boolean(doc),
-      warnings: doc ? publishWarnings(doc) : ['Binary .rbxl is read-only for passthrough publishing.'],
+      warnings: doc ? publishWarnings(doc) : [],
       explorer: doc ? rootHandles(doc).map((n) => this.nodeTree(doc!, n)) : [],
       scripts: doc ? listScripts(doc).map((s) => ({ ...s, source: undefined, bytes: s.bytes })) : [],
     };
@@ -458,7 +473,7 @@ export class ProjectService {
 
   async getNodeDetails(session: Session, projectId: string, referent: string) {
     const row = await this.loadProjectRow(session, projectId);
-    if (!row.document) throw new AppError('UNSUPPORTED_FORMAT', 'Binary .rbxl place has no editable instance tree');
+    if (!row.document) throw new AppError('UNSUPPORTED_FORMAT', 'This project has no editable instance tree');
     const doc = hydrateDocument(row.document);
     const node = getNode(doc, referent);
     const summary = nodeSummary(doc, node);
@@ -472,7 +487,7 @@ export class ProjectService {
 
   async applyOperation(session: Session, projectId: string, op: unknown) {
     const row = await this.loadProjectRow(session, projectId);
-    if (!row.document) throw new AppError('UNSUPPORTED_FORMAT', 'Binary .rbxl place is not editable; import .rbxlx instead');
+    if (!row.document) throw new AppError('UNSUPPORTED_FORMAT', 'This project is not editable');
     const doc = hydrateDocument(row.document);
     const result = applyOperation(doc, op);
     const stored: StoredDocument = { format: 'rbxlx', xml: doc.xml, nextReferent: doc.nextReferent, warnings: doc.warnings, newline: doc.newline };
@@ -493,20 +508,22 @@ export class ProjectService {
   async exportProject(session: Session, projectId: string): Promise<{ filename: string; mimeType: string; buffer: Buffer; sha256: string }> {
     const row = await this.loadProjectRow(session, projectId);
     const { createHash } = await import('node:crypto');
-    if (row.source_format === 'rbxlx' && row.document) {
-      const buffer = serializePlaceDocument(hydrateDocument(row.document));
+    if (row.document && row.source_format === 'rbxl' && !row.dirty) {
+      // Untouched binary place: publish the exact user-exported bytes for full fidelity.
+      // Model files (.rbxm) are never passed through because Open Cloud expects a Place file.
       return {
-        filename: `turk-studio-place-${row.place_id}.rbxlx`,
-        mimeType: 'application/xml',
-        buffer,
-        sha256: createHash('sha256').update(buffer).digest('hex'),
+        filename: `turk-studio-place-${row.place_id}.${row.source_format}`,
+        mimeType: 'application/octet-stream',
+        buffer: row.original_file,
+        sha256: row.original_file_sha256,
       };
     }
+    const buffer = serializePlaceDocument(hydrateDocument(row.document!));
     return {
-      filename: `turk-studio-place-${row.place_id}.rbxl`,
-      mimeType: 'application/octet-stream',
-      buffer: row.original_file,
-      sha256: row.original_file_sha256,
+      filename: `turk-studio-place-${row.place_id}.rbxlx`,
+      mimeType: 'application/xml',
+      buffer,
+      sha256: createHash('sha256').update(buffer).digest('hex'),
     };
   }
 

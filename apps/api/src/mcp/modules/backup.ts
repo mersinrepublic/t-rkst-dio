@@ -49,7 +49,6 @@ export const backupTools: McpToolDefinition[] = [
     );
     if (!snap.rows.length) throw new AppError('NOT_FOUND', 'Snapshot not found for this project');
     const buf = snap.rows[0].content;
-    if (row.source_format !== 'rbxlx') throw new AppError('UNSUPPORTED_FORMAT', 'Active project is binary .rbxl; restore requires an .rbxlx project');
     const doc = parsePlaceDocument(buf);
     const stored = { format: 'rbxlx' as const, xml: doc.xml, nextReferent: doc.nextReferent, warnings: doc.warnings };
     await ctx.db.query(

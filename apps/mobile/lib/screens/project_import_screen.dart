@@ -5,7 +5,7 @@ import '../core/api.dart';
 import '../core/app.dart';
 import '../core/theme.dart';
 
-/// Imports a real user-exported .rbxlx place file into an authorized real Universe/Place.
+/// Imports a real user-exported .rbxl/.rbxlx/.rbxm/.rbxmx file into an authorized real Universe/Place.
 class ProjectImportScreen extends StatefulWidget {
   const ProjectImportScreen({super.key});
   @override
@@ -23,6 +23,13 @@ class _ProjectImportScreenState extends State<ProjectImportScreen> {
   Map<String, dynamic>? _result;
 
   @override
+  void dispose() {
+    _universe.dispose();
+    _place.dispose();
+    super.dispose();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_initialized) return;
@@ -33,11 +40,22 @@ class _ProjectImportScreenState extends State<ProjectImportScreen> {
   }
 
   Future<void> _pick() async {
-    final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['rbxlx', 'rbxl'], withData: true);
+    final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['rbxlx', 'rbxl', 'rbxmx', 'rbxm'], withData: true);
     if (res == null || res.files.isEmpty) return;
     final file = res.files.first;
     if (file.bytes == null) { context.showError('Dosya baytları okunamadı'); return; }
     setState(() { _bytes = file.bytes; _filename = file.name; _result = null; });
+  }
+
+  String _formatLabel(String filename) {
+    final ext = filename.toLowerCase().split('.').last;
+    switch (ext) {
+      case 'rbxl': return 'İkili place · düzenlenebilir';
+      case 'rbxlx': return 'XML place · düzenlenebilir';
+      case 'rbxm': return 'İkili model · Workspace içine açılır';
+      case 'rbxmx': return 'XML model · Workspace içine açılır';
+      default: return 'Roblox Studio dosyası';
+    }
   }
 
   Future<void> _import() async {
@@ -45,13 +63,14 @@ class _ProjectImportScreenState extends State<ProjectImportScreen> {
       context.showError('Geçerli sayısal Universe ID ve Place ID girin');
       return;
     }
-    if (_bytes == null) { context.showError('Önce Roblox Studio’dan dışa aktarılmış bir .rbxlx seçin'); return; }
+    if (_bytes == null) { context.showError('Önce Roblox Studio’dan dışa aktarılmış bir .rbxl, .rbxlx, .rbxm veya .rbxmx seçin'); return; }
     setState(() => _busy = true);
     try {
       final r = await _api.importPlaceFile(
         universeId: _universe.text.trim(),
         placeId: _place.text.trim(),
         bytes: _bytes!,
+        filename: _filename,
       );
       if (!mounted) return;
       setState(() => _result = r);
@@ -74,17 +93,18 @@ class _ProjectImportScreenState extends State<ProjectImportScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Gerçek Place İçe Aktar')),
         body: ListView(padding: const EdgeInsets.all(18), children: [
-          TurkTheme.notice('Roblox, üçüncü taraflara mevcut place dosyalarını indirme izni vermez. Bu ekran yalnızca sizin Roblox Studio’dan (Yetkili Yayıncı / Studio erişimi ile) dışa aktardığınız gerçek .rbxlx dosyasını ayrıştırır ve düzenlenebilir veri modeline çevirir.'),
+          TurkTheme.notice('Roblox, üçüncü taraflara mevcut place dosyalarını indirme izni vermez. Buraya yalnızca kendi Studio dışa aktarımınızı seçin: .rbxl/.rbxlx place veya .rbxm/.rbxmx model. İkili dosyalar açılışta düzenlenebilir XML veri modeline çevrilir.'),
           const SizedBox(height: 16),
           TextField(controller: _universe, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Universe ID (gerçek)')),
           const SizedBox(height: 12),
           TextField(controller: _place, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Place ID (gerçek)')),
           const SizedBox(height: 16),
-          OutlinedButton.icon(onPressed: _pick, icon: const Icon(Icons.folder_open_outlined), label: const Text('.rbxlx dosyası seç')),
-          if (_filename != null) Padding(padding: const EdgeInsets.only(top: 10), child: Card(child: ListTile(
-            leading: const Icon(Icons.description, color: TurkTheme.accent),
-            title: Text(_filename!, style: const TextStyle(color: TurkTheme.text)),
-            subtitle: Text('${_bytes!.length} bayt · ${_filename!.toLowerCase().endsWith('.rbxlx') ? 'Düzenlenebilir XML' : 'İkili .rbxl (salt geçiş, düzenlenemez)'}', style: const TextStyle(color: TurkTheme.muted, fontSize: 12)),
+          OutlinedButton.icon(onPressed: _pick, icon: const Icon(Icons.folder_open_outlined), label: const Text('Roblox Studio dosyası seç')),
+          if (_filename != null) Padding(padding: const EdgeInsets.only(top: 10), child: TurkTheme.panel(child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.description_outlined, color: TurkTheme.accent),
+            title: Text(_filename!, style: const TextStyle(color: TurkTheme.text, fontWeight: FontWeight.w600)),
+            subtitle: Text('${_bytes!.length} bayt · ${_formatLabel(_filename!)}', style: const TextStyle(color: TurkTheme.muted, fontSize: 12)),
           ))),
           const SizedBox(height: 20),
           FilledButton.icon(onPressed: _busy ? null : _import,

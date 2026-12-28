@@ -38,11 +38,11 @@ export const buildTools: McpToolDefinition[] = [
     const exported = await ctx.projects.exportProject(ctx.session, projectId);
     return { filename: exported.filename, bytes: exported.buffer.length, sha256: exported.sha256, fileBase64: exported.buffer.toString('base64') };
   }),
-  tool('Build', 'build.import_rbxlx', 'Replace the active project document with a user-supplied .rbxlx file (base64) for the same Universe/Place.', {
-    type: 'object', required: ['fileBase64'], properties: { fileBase64: { type: 'string' } },
+  tool('Build', 'build.import_rbxlx', 'Replace the active project document with a user-supplied .rbxl/.rbxlx/.rbxm/.rbxmx file (base64) for the same Universe/Place.', {
+    type: 'object', required: ['fileBase64'], properties: { fileBase64: { type: 'string' }, filename: { type: 'string' } },
   }, async (a, ctx) => {
     const { projectId, row } = await loadDocument(ctx);
-    return ctx.projects.importProject(ctx.session, row.universe_id, row.place_id, Buffer.from(a.fileBase64, 'base64'));
+    return ctx.projects.importProject(ctx.session, row.universe_id, row.place_id, Buffer.from(a.fileBase64, 'base64'), a.filename);
   }, { mutating: true, requiresProject: true }),
   tool('Build', 'build.batch_operations', 'Apply up to 100 validated real edit operations to the active place in one revision.', {
     type: 'object', required: ['operations'], properties: { operations: { type: 'array', minItems: 1, maxItems: 100 } },

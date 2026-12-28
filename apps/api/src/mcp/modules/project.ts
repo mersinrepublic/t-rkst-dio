@@ -3,14 +3,14 @@ import { applyOperation } from '../../place/operations.js';
 import { loadDocument, saveDocument, tool, type McpToolDefinition } from '../context.js';
 
 export const projectTools: McpToolDefinition[] = [
-  tool('Project', 'project.import', 'Import a genuine .rbxlx/.rbxl place file (base64) exported from Roblox Studio for a verified Universe ID + Place ID.', {
+  tool('Project', 'project.import', 'Import a genuine .rbxl/.rbxlx/.rbxm/.rbxmx file (base64) exported from Roblox Studio for a verified Universe ID + Place ID.', {
     type: 'object', required: ['universeId', 'placeId', 'fileBase64'], properties: {
-      universeId: { type: 'string' }, placeId: { type: 'string' }, fileBase64: { type: 'string' },
+      universeId: { type: 'string' }, placeId: { type: 'string' }, fileBase64: { type: 'string' }, filename: { type: 'string' },
     },
   }, async (a, ctx) => {
     const buf = Buffer.from(a.fileBase64, 'base64');
     if (!buf.length) throw new AppError('VALIDATION_ERROR', 'Empty fileBase64');
-    const imported = await ctx.projects.importProject(ctx.session, String(a.universeId), String(a.placeId), buf);
+    const imported = await ctx.projects.importProject(ctx.session, String(a.universeId), String(a.placeId), buf, a.filename);
     await ctx.cache.set(`active_project:${ctx.session.userId}`, imported.projectId, 86400);
     return imported;
   }, { mutating: true }),
@@ -35,7 +35,7 @@ export const projectTools: McpToolDefinition[] = [
     );
     return { projects: res.rows, activeProjectId: ctx.activeProjectId };
   }),
-  tool('Project', 'project.export', 'Export the real (edited) .rbxlx or unmodified .rbxl file as base64.', {
+  tool('Project', 'project.export', 'Export the real (edited) .rbxlx or unmodified .rbxl/.rbxm file as base64.', {
     type: 'object', properties: { projectId: { type: 'string' } },
   }, async (a, ctx) => {
     const exported = await ctx.projects.exportProject(ctx.session, a.projectId ?? loadDocumentId(ctx));

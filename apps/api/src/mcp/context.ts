@@ -53,7 +53,7 @@ export function unsupported(feature: string, detail: string): never {
 
 export function requireProject(ctx: McpContext): string {
   if (!ctx.activeProjectId) {
-    throw new AppError('VALIDATION_ERROR', 'No active project selected. Import a real .rbxlx file with project.import first, then set active_project_id.', 400);
+    throw new AppError('VALIDATION_ERROR', 'No active project selected. Import a real .rbxl/.rbxlx/.rbxm/.rbxmx file with project.import first, then set active_project_id.', 400);
   }
   return ctx.activeProjectId;
 }
@@ -67,7 +67,7 @@ export async function loadDocument(ctx: McpContext): Promise<{ projectId: string
   if (res.rows.length === 0) throw new AppError('NOT_FOUND', 'Active project not found');
   const row = res.rows[0];
   if (!row.document) {
-    throw new AppError('UNSUPPORTED_FORMAT', 'Active project is a binary .rbxl passthrough file. Import a .rbxlx export from Roblox Studio to edit instances.', 415);
+    throw new AppError('UNSUPPORTED_FORMAT', 'Active project has no editable document. Re-import a Roblox Studio .rbxl/.rbxlx/.rbxm/.rbxmx file.', 415);
   }
   return { projectId, doc: hydrateDocument(row.document), row };
 }

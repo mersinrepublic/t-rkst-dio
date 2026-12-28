@@ -89,10 +89,10 @@ CREATE TABLE IF NOT EXISTS projects (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   universe_id BIGINT NOT NULL REFERENCES universes(id) ON DELETE CASCADE,
   place_id BIGINT NOT NULL REFERENCES places(id) ON DELETE CASCADE,
-  source_format TEXT NOT NULL CHECK (source_format IN ('rbxlx', 'rbxl')),
+  source_format TEXT NOT NULL CHECK (source_format IN ('rbxlx', 'rbxl', 'rbxmx', 'rbxm')),
   original_file_sha256 TEXT NOT NULL,
   original_file BYTEA NOT NULL, -- exact user-exported file from Roblox Studio
-  document JSONB NOT NULL, -- editable PlaceDocument (rbxlx only)
+  document JSONB NOT NULL, -- editable PlaceDocument (binary files are decoded to XML)
   base_version BIGINT, -- Roblox version at import time
   current_revision INTEGER NOT NULL DEFAULT 1,
   dirty BOOLEAN NOT NULL DEFAULT false,
@@ -100,6 +100,10 @@ CREATE TABLE IF NOT EXISTS projects (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, place_id)
 );
+-- Upgrade existing installations created before .rbxm/.rbxmx support was added.
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_source_format_check;
+ALTER TABLE projects ADD CONSTRAINT projects_source_format_check
+  CHECK (source_format IN ('rbxlx', 'rbxl', 'rbxmx', 'rbxm'));
 
 CREATE TABLE IF NOT EXISTS project_revisions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

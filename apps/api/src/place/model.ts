@@ -70,7 +70,7 @@ export function parsePlaceDocument(buffer: Buffer): PlaceDocument {
 function indexTree(doc: PlaceDocument, parent: NodeHandle | null): void {
   for (const item of elementChildren(doc.xml)) {
     if (item.name !== 'Item') {
-      if (item.name !== 'External' && item.name !== 'SharedStrings') {
+      if (item.name !== 'External' && item.name !== 'SharedStrings' && item.name !== 'Meta') {
         doc.warnings.push(`Ignored unexpected root element <${item.name}>`);
       }
       continue;

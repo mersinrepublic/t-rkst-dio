@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Patch freshly generated Android/iOS Flutter platform folders for TÜRK STÜDİO.
 
-- Android: adds the `turkstudio://oauth` deep-link intent filter to MainActivity.
-- iOS: registers the `turkstudio` URL scheme in Info.plist so OAuth can return to the app.
+- Android: adds the `turkstudio://oauth` deep-link intent filter and allows
+  cleartext HTTP to user-configured local/LAN API servers.
+- iOS: registers the `turkstudio` URL scheme and an ATS local-network exception
+  so the app can reach a user-configured API server.
 
 Usage (from apps/mobile, after `flutter create` produced android/ and ios/):
     python3 tool/patch_platforms.py
@@ -39,6 +41,13 @@ URL_TYPES = f"""\t<key>CFBundleURLTypes</key>
 \t</array>
 """
 
+ATS = """\t<key>NSAppTransportSecurity</key>
+\t<dict>
+\t\t<key>NSAllowsArbitraryLoads</key>
+\t\t<true/>
+\t</dict>
+"""
+
 
 def patch_android() -> None:
     manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
@@ -46,22 +55,29 @@ def patch_android() -> None:
         print(f"skip: {manifest} not found")
         return
     text = manifest.read_text(encoding="utf-8")
-    if f'android:scheme="{SCHEME}"' in text:
+    changed = False
+    if f'android:scheme="{SCHEME}"' not in text:
+        idx = text.find("<activity")
+        end = text.find("</activity>", idx) if idx != -1 else -1
+        if idx != -1 and end != -1:
+            text = text[:end] + INTENT_FILTER + "    " + text[end:]
+            changed = True
+        else:
+            print("android: <activity> not found, skipping intent-filter")
+    if "android:usesCleartextTraffic" not in text:
+        idx = text.find("<application")
+        if idx != -1:
+            tag_end = text.find(">", idx)
+            if tag_end != -1:
+                tag = text[idx:tag_end]
+                if not tag.rstrip().endswith("/"):
+                    text = text[:tag_end] + ' android:usesCleartextTraffic="true"' + text[tag_end:]
+                    changed = True
+    if changed:
+        manifest.write_text(text, encoding="utf-8")
+        print(f"android: patched {manifest}")
+    else:
         print("android: already patched")
-        return
-    marker = "            </intent-filter>\n"
-    # Insert right after the first intent-filter (Flutter's MAIN/LAUNCHER filter) inside the activity.
-    idx = text.find("<activity")
-    if idx == -1:
-        print("android: <activity> not found, skipping")
-        return
-    end = text.find("</activity>", idx)
-    if end == -1:
-        print("android: </activity> not found, skipping")
-        return
-    text = text[:end] + INTENT_FILTER + "    " + text[end:]
-    manifest.write_text(text, encoding="utf-8")
-    print(f"android: patched {manifest}")
 
 
 def patch_ios() -> None:
@@ -70,16 +86,21 @@ def patch_ios() -> None:
         print(f"skip: {plist} not found")
         return
     text = plist.read_text(encoding="utf-8")
-    if "CFBundleURLTypes" in text:
-        print("ios: already patched")
-        return
     marker = "</dict>\n</plist>"
     if marker not in text:
         print("ios: unexpected Info.plist layout, skipping")
         return
-    text = text.replace(marker, URL_TYPES + marker, 1)
-    plist.write_text(text, encoding="utf-8")
-    print(f"ios: patched {plist}")
+    additions = ""
+    if "CFBundleURLTypes" not in text:
+        additions += URL_TYPES
+    if "NSAppTransportSecurity" not in text:
+        additions += ATS
+    if additions:
+        text = text.replace(marker, additions + marker, 1)
+        plist.write_text(text, encoding="utf-8")
+        print(f"ios: patched {plist}")
+    else:
+        print("ios: already patched")
 
 
 if __name__ == "__main__":

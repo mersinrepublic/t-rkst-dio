@@ -35,10 +35,12 @@ class _SplashScreenState extends State<SplashScreen> {
         await _api.clearToken();
         if (mounted) Navigator.pushReplacementNamed(context, '/login');
       } else {
-        if (mounted) context.showError(e);
+        // Keep the session token, but send the user to the configurable endpoint screen
+        // instead of leaving the splash spinner stranded after a server/network timeout.
+        if (mounted) Navigator.pushReplacementNamed(context, '/login');
       }
-    } catch (e) {
-      if (mounted) context.showError(e);
+    } catch (_) {
+      if (mounted) Navigator.pushReplacementNamed(context, '/login');
     }
   }
 

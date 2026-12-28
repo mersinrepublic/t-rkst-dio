@@ -139,8 +139,9 @@ export async function buildServer() {
     let buffer: Buffer;
     if (Buffer.isBuffer(req.body)) buffer = req.body;
     else if (typeof (req.body as any)?.fileBase64 === 'string') buffer = Buffer.from((req.body as any).fileBase64, 'base64');
-    else throw new AppError('VALIDATION_ERROR', 'Send the raw .rbxlx/.rbxl bytes with application/octet-stream, or { fileBase64 } as JSON');
-    const result = await projects.importProject(s, universeId, placeId, buffer);
+    else throw new AppError('VALIDATION_ERROR', 'Send the raw .rbxl/.rbxlx/.rbxm/.rbxmx bytes with application/octet-stream, or { fileBase64, filename } as JSON');
+    const filename = String((req.headers['x-filename'] ?? (req.query as any)?.filename ?? (req.body as any)?.filename ?? '')).slice(0, 255);
+    const result = await projects.importProject(s, universeId, placeId, buffer, filename);
     await cache.set(`active_project:${s.userId}`, result.projectId, 86400);
     return reply.status(201).send(result);
   });

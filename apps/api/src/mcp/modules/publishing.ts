@@ -30,7 +30,7 @@ export const publishingTools: McpToolDefinition[] = [
       grantedScopes: scopes,
       canPublish: scopes.includes('universe:publish') || scopes.includes('asset:write'),
       canSaveDraft: scopes.includes('universe-places:write') || scopes.includes('asset:write'),
-      warnings: doc ? publishWarnings(doc) : ['Binary .rbxl supports unmodified passthrough publishing only'],
+      warnings: doc ? publishWarnings(doc) : [],
     };
   }),
   tool('Publishing', 'publishing.preview_package', 'Serialize the real edited .rbxlx and return exact byte size, SHA-256 and unsupported-instance warnings without uploading.', {}, async (_a, ctx) => {
