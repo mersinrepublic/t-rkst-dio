@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
-import '../core/app.dart';
 import '../core/theme.dart';
 
 class SplashScreen extends StatefulWidget {

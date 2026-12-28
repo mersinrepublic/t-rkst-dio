@@ -52,7 +52,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Future<void> _connect(String projectId) async {
     final token = await _api.token;
     if (token == null) return;
-    final ws = _api.baseUrl.replaceFirst('http', 'ws');
+    final base = await _api.serverUrl;
+    final ws = base.replaceFirst('http', 'ws');
     try {
       _channel = WebSocketChannel.connect(Uri.parse('$ws/ws?token=$token'));
       _channel!.stream.listen((msg) {

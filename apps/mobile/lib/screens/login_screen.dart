@@ -86,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _api.setToken(token);
       if (mounted) Navigator.pushReplacementNamed(context, '/home');
     } catch (e) {
-      if (mounted) context.showError(ApiException.friendlyError(e));
+      if (mounted) context.showError(TurkApi.friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -126,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Text('Roblox hesabınla resmî OAuth üzerinden giriş yap; .rbxl, .rbxlx, .rbxm ve .rbxmx dosyalarını düzenleyip onaylı Open Cloud yayını yap.',
                         style: TextStyle(color: TurkTheme.muted, fontSize: 14, height: 1.55)),
                     const SizedBox(height: 24),
-                    TurkTheme.panel(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Column(children: const [
+                    TurkTheme.panel(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Column(children: [
                       TurkTheme.featureTile(Icons.verified_user_outlined, 'Resmî OAuth 2.0 + PKCE', 'Şifre veya .ROBLOSECURITY çerezi istenmez'),
                       Divider(height: 1, color: TurkTheme.border),
                       TurkTheme.featureTile(Icons.folder_open_outlined, '.rbxl · .rbxlx · .rbxm · .rbxmx', 'İkili ve XML Studio dosyaları düzenlenebilir veri modeline açılır'),
