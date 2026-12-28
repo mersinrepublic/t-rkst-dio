@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+apps/mobile
+.git
+.github
+docs
+*.log
+.env
+.env.*
+!.env.example
+coverage

@@ -1,0 +1,66 @@
+name: iOS IPA
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Generate iOS platform project (ios/ is not committed)
+        run: |
+          flutter create --org com.turkstudio --project-name turk_studio --platforms=ios --overwrite "$RUNNER_TEMP/scaffold"
+          cp -r "$RUNNER_TEMP/scaffold/ios" ./ios
+
+      - name: Patch Info.plist for turkstudio://oauth URL scheme
+        run: python3 tool/patch_platforms.py
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release iOS app without code signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA (Payload/Runner.app)
+        run: |
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
+          (cd build/ipa && zip -qry ../turk-studio-unsigned.ipa Payload)
+          ls -lh build/turk-studio-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: turk-studio-ios-ipa-unsigned
+          path: apps/mobile/build/turk-studio-unsigned.ipa
+          if-no-files-found: error

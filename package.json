@@ -1,0 +1,21 @@
+{
+  "name": "turk-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TÜRK STÜDİO — Real Roblox account, real Place data, real Open Cloud publishing",
+  "workspaces": [
+    "apps/api"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@turk-studio/api",
+    "test": "npm run test --workspace=@turk-studio/api",
+    "dev": "npm run dev --workspace=@turk-studio/api",
+    "start": "npm run start --workspace=@turk-studio/api",
+    "mcp": "npm run mcp --workspace=@turk-studio/api",
+    "typecheck": "npm run typecheck --workspace=@turk-studio/api",
+    "docs:mcp": "npm run build && node scripts/generate-mcp-docs.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

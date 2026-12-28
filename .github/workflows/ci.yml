@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: Backend · typecheck · tests · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Vitest suite (real .rbxlx fixture, Luau analyzer, Roblox client, MCP registry)
+        run: npm test
+      - name: Build production bundle
+        run: npm run build
+      - name: Verify runtime artifacts (schema.sql must sit next to dist/db/postgres.js)
+        run: |
+          test -f apps/api/dist/index.js
+          test -f apps/api/dist/db/schema.sql
+          test -f apps/api/dist/mcp/stdio.js
+      - name: Registry sanity (25 modules, >160 tools)
+        run: |
+          node -e "import('./apps/api/dist/mcp/registry.js').then(m=>{const n=m.mcpToolDefinitions().length;console.log('modules',Object.keys(m.MCP_MODULES).length,'tools',n);if(Object.keys(m.MCP_MODULES).length!==25||n<160)process.exit(1)})"
+
+  mobile:
+    name: Mobile · analyze · tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Widget & unit tests
+        run: flutter test
