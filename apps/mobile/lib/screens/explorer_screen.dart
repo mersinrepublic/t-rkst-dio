@@ -117,7 +117,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   IconData _iconFor(String cls) {
     if (cls == 'Script' || cls == 'LocalScript' || cls == 'ModuleScript') return Icons.code;
     if (cls == 'Folder') return Icons.folder_outlined;
-    if (cls == 'Part' || cls == 'MeshPart') return Icons.cube_outlined;
+    if (cls == 'Part' || cls == 'MeshPart') return Icons.view_in_ar_outlined;
     if (cls == 'Terrain') return Icons.terrain;
     if (cls == 'Lighting') return Icons.wb_sunny_outlined;
     return Icons.widgets_outlined;

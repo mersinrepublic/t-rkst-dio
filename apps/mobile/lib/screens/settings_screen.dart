@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/app.dart';
 import '../core/theme.dart';
-import 'experience_detail_screen.dart';
 
 /// Settings & Security: OAuth grants, BYOK API key, audit log, explicit disconnect.
 class SettingsScreen extends StatefulWidget {

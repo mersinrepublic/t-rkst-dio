@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/app.dart';
 import '../core/theme.dart';
-import 'experience_detail_screen.dart';
 
 /// Animation + UI/Sound/VFX screens combined: real instance/keyframe/Sound/ScreenGui inspection.
 class AnimationUiScreen extends StatefulWidget {

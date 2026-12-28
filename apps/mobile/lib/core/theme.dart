@@ -88,7 +88,7 @@ class TurkTheme {
         child: Text('T', style: TextStyle(color: background, fontWeight: FontWeight.w900, fontSize: size * 0.62)),
       );
 
-  static Widget notice(String text, {IconData icon = Icons.info_outline, Color color = accent}) => Container(
+  static Widget notice(String message, {IconData icon = Icons.info_outline, Color color = accent}) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: color.withAlpha(28),
@@ -98,7 +98,7 @@ class TurkTheme {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13, color: text, height: 1.45))),
+          Expanded(child: Text(message, style: const TextStyle(fontSize: 13, color: TurkTheme.text, height: 1.45))),
         ]),
       );
 

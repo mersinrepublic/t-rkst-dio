@@ -35,10 +35,11 @@ class PlacesScreen extends StatelessWidget {
             ...places.map((p) {
               final placeId = p['placeId']?.toString() ?? p['id']?.toString() ?? '';
               final root = p['isRootPlace'] == true || p['isRoot'] == true;
+              final updated = p['updated']?.toString();
               return Card(child: ListTile(
                 leading: Icon(root ? Icons.flag : Icons.map_outlined, color: TurkTheme.accent),
-                title: Text(p['displayName'] ?? p['name'] ?? 'Place $placeId', style: const TextStyle(color: TurkTheme.text, fontWeight: FontWeight.w600)),
-                subtitle: Text('Place ID $placeId${root ? ' · Ana Place' : ''}${p['updated'] != null ? ' · $' + p['updated'].toString() : ''}', style: const TextStyle(color: TurkTheme.muted, fontSize: 12)),
+                title: Text('${p['displayName'] ?? p['name'] ?? 'Place $placeId'}', style: const TextStyle(color: TurkTheme.text, fontWeight: FontWeight.w600)),
+                subtitle: Text('Place ID $placeId${root ? ' · Ana Place' : ''}${updated != null ? ' · $updated' : ''}', style: const TextStyle(color: TurkTheme.muted, fontSize: 12)),
                 trailing: PopupMenuButton<String>(onSelected: (action) async {
                   try {
                     if (action == 'detail') {

@@ -4,7 +4,7 @@ import 'package:turk_studio/core/theme.dart';
 
 void main() {
   testWidgets('TÜRK STÜDİO brand mark renders the T monogram', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Center(child: TurkTheme.brandMark(size: 48)))));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: TurkTheme.brandMark(size: 48)))));
     expect(find.text('T'), findsOneWidget);
   });
 

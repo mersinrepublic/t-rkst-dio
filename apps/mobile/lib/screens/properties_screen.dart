@@ -80,7 +80,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Properties'), actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)]),
         body: Column(children: [
-          if (_referent == null) const Padding(padding: EdgeInsets.all(18), child: TurkTheme.notice('Önce Explorer ekranından bir örnek seçin.'))
+          if (_referent == null) Padding(padding: const EdgeInsets.all(18), child: TurkTheme.notice('Önce Explorer ekranından bir örnek seçin.'))
           else Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 6), child: TextField(
             onChanged: (v) => setState(() => _filter = v.toLowerCase()),
             decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Özellik ara (Position, Material, Anchored…)'))),
@@ -96,7 +96,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
                     title: Text(name, style: TextStyle(color: editable ? TurkTheme.text : TurkTheme.muted, fontSize: 13, fontWeight: FontWeight.w600)),
                     subtitle: Text('${p['category']} · ${p['xmlType'] ?? ''}${p['note'] != null ? ' · ${p['note']}' : ''}', style: const TextStyle(color: TurkTheme.muted, fontSize: 11)),
                     trailing: boolVal
-                      ? Switch(value: value, activeColor: TurkTheme.accent, onChanged: editable ? (_) => _set(name, value) : null)
+                      ? Switch(value: value, activeThumbColor: TurkTheme.accent, onChanged: editable ? (_) => _set(name, value) : null)
                       : SizedBox(width: 180, child: Text(value is Map ? value.toString() : '$value', maxLines: 2, overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.right, style: const TextStyle(color: TurkTheme.accent, fontSize: 12, fontFamily: 'monospace'))),
                     onTap: editable && !boolVal ? () => _set(name, value) : null,

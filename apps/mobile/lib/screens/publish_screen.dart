@@ -22,10 +22,10 @@ class _PublishScreenState extends State<PublishScreen> {
   @override
   void initState() {
     super.initState();
-    _preflight();
+    _runPreflight();
   }
 
-  Future<void> _preflight() async {
+  Future<void> _runPreflight() async {
     try {
       final r = await _api.mcpCall('ai.review_publish_risk');
       if (mounted && r['isError'] != true) setState(() => _preflight = Map<String, dynamic>.from(r['structuredContent'] as Map? ?? {}));
@@ -70,7 +70,7 @@ class _PublishScreenState extends State<PublishScreen> {
               child: Text('• $r', style: const TextStyle(color: TurkTheme.danger, fontSize: 12))))),
           ]))),
           TurkTheme.sectionTitle('Yayın seçenekleri'),
-          SwitchListTile(value: _publishLive, activeColor: TurkTheme.accent,
+          SwitchListTile(value: _publishLive, activeThumbColor: TurkTheme.accent,
             title: const Text('Canlı yayınla (published: true)', style: TextStyle(color: TurkTheme.text)),
             subtitle: const Text('Kapatırsanız yalnızca yeni sürüm kaydedilir (published: false)', style: TextStyle(color: TurkTheme.muted, fontSize: 12)),
             onChanged: (v) => setState(() => _publishLive = v)),
@@ -84,7 +84,7 @@ class _PublishScreenState extends State<PublishScreen> {
             label: Text(_publishLive ? 'Onaylı Yayınla' : 'Onaylı Sürüm Kaydet')),
           if (_result != null) ...[
             TurkTheme.sectionTitle('Roblox işlem sonucu'),
-            Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText('${_result}',
+            Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText('$_result',
               style: const TextStyle(color: TurkTheme.success, fontSize: 12, fontFamily: 'monospace')))),
           ],
         ]),

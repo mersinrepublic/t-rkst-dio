@@ -41,12 +41,13 @@ class TurkApi {
 
   Future<dynamic> _request(String method, String path, {Map<String, String>? query, Object? body, String? token}) async {
     final t = token ?? await this.token;
-    final res = await http.request(
-      _uri(path, query),
-      method: method,
-      headers: _headers(t),
-      body: body == null ? null : jsonEncode(body),
-    ).timeout(const Duration(seconds: 45));
+    Future<http.Response> send() async {
+      final req = http.Request(method, _uri(path, query))..headers.addAll(_headers(t));
+      if (body != null) req.body = jsonEncode(body);
+      final streamed = await req.send();
+      return http.Response.fromStream(streamed);
+    }
+    final res = await send().timeout(const Duration(seconds: 45));
     dynamic decoded;
     try { decoded = res.body.isEmpty ? null : jsonDecode(res.body); } catch (_) { decoded = res.body; }
     if (res.statusCode >= 400) {
@@ -64,7 +65,8 @@ class TurkApi {
   Future<Map<String, dynamic>> getJson(String path, [Map<String, String>? query]) async =>
       Map<String, dynamic>.from(await _request('GET', path, query: query) as Map);
 
-  Future<dynamic> postJson(String path, [Object? body]) => _request('POST', path, body: body ?? {});
+  Future<Map<String, dynamic>> postJson(String path, [Object? body]) async =>
+      Map<String, dynamic>.from(await _request('POST', path, body: body ?? {}) as Map);
   Future<dynamic> putJson(String path, Object body) => _request('PUT', path, body: body);
 
   Future<Map<String, dynamic>> getOAuthConfig() => getJson('/api/auth/config');

@@ -92,7 +92,7 @@ class _ProjectImportScreenState extends State<ProjectImportScreen> {
             label: const Text('Ayrıştır ve Projeyi Aç')),
           if (_result != null) ...[
             TurkTheme.sectionTitle('Ayrıştırma sonucu'),
-            Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText('${_result}', style: const TextStyle(color: TurkTheme.text, fontSize: 12, fontFamily: 'monospace')))),
+            Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText('$_result', style: const TextStyle(color: TurkTheme.text, fontSize: 12, fontFamily: 'monospace')))),
           ],
         ]),
       );

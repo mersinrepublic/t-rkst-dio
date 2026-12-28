@@ -73,17 +73,19 @@ class _LuauEditorScreenState extends State<LuauEditorScreen> {
     finally { if (mounted) setState(() => _saving = false); }
   }
 
-  Future<void> _search() async {
+  Future<void> _runSearch() async {
     final q = _search.text.trim();
     if (q.isEmpty) return;
     try {
       final r = await _api.mcpCall('luau.search', {'_activeProjectId': _projectId, 'query': q});
-      if (mounted) showDialog(context: context, builder: (_) => AlertDialog(
-        backgroundColor: TurkTheme.surface,
-        title: Text('Arama: $q', style: const TextStyle(color: TurkTheme.accent)),
-        content: SizedBox(width: 300, child: SingleChildScrollView(child: Text('${r['structuredContent']}', style: const TextStyle(color: TurkTheme.text, fontSize: 12)))),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kapat'))],
-      ));
+      if (mounted) {
+        showDialog(context: context, builder: (_) => AlertDialog(
+          backgroundColor: TurkTheme.surface,
+          title: Text('Arama: $q', style: const TextStyle(color: TurkTheme.accent)),
+          content: SizedBox(width: 300, child: SingleChildScrollView(child: Text('${r['structuredContent']}', style: const TextStyle(color: TurkTheme.text, fontSize: 12)))),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kapat'))],
+        ));
+      }
     } catch (e) { if (mounted) context.showError(e); }
   }
 
@@ -101,7 +103,7 @@ class _LuauEditorScreenState extends State<LuauEditorScreen> {
         body: Row(children: [
           SizedBox(width: 220, child: Column(children: [
             Padding(padding: const EdgeInsets.all(8), child: TextField(controller: _search,
-              onSubmitted: (_) => _search(),
+              onSubmitted: (_) => _runSearch(),
               decoration: const InputDecoration(isDense: true, hintText: 'Scriptlerde ara', prefixIcon: Icon(Icons.search, size: 18)))),
             Expanded(child: _loading ? const Center(child: CircularProgressIndicator(color: TurkTheme.accent))
               : ListView(children: _scripts.map((s) {

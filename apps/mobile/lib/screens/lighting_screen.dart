@@ -74,7 +74,7 @@ class _LightingScreenState extends State<LightingScreen> {
                 final m = Map<String, dynamic>.from(p as Map);
                 final editable = m['editable'] != false;
                 return Card(child: ListTile(
-                  title: Text('${m['name']}', style: const TextStyle(color: editable ? TurkTheme.text : TurkTheme.muted, fontWeight: FontWeight.w600)),
+                  title: Text('${m['name']}', style: TextStyle(color: editable ? TurkTheme.text : TurkTheme.muted, fontWeight: FontWeight.w600)),
                   subtitle: Text('${m['xmlType']}${m['note'] != null ? ' · ${m['note']}' : ''}', style: const TextStyle(color: TurkTheme.muted, fontSize: 11)),
                   trailing: SizedBox(width: 160, child: Text('${m['value']}', maxLines: 2, overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right, style: const TextStyle(color: TurkTheme.accent, fontFamily: 'monospace', fontSize: 12))),

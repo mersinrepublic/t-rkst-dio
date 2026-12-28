@@ -57,7 +57,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       _channel = WebSocketChannel.connect(Uri.parse('$ws/ws?token=$token'));
       _channel!.stream.listen((msg) {
         if (!mounted) return;
-        setState(() => _events.insert(0, '${DateTime.now().toIso8601String().substring(11, 19)} · ${msg}'));
+        setState(() => _events.insert(0, '${DateTime.now().toIso8601String().substring(11, 19)} · $msg'));
         if (_events.length > 12) _events.removeLast();
         _load(projectId);
       }, onError: (_) {});

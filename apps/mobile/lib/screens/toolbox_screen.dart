@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/app.dart';
 import '../core/theme.dart';
-import 'experience_detail_screen.dart';
 
 /// Real toolbox + MCP catalog screen: inspects real 25 modules / 203 tools and
 /// generates locally valid Luau templates (no fake marketplace assets).
@@ -47,7 +46,7 @@ class _ToolboxScreenState extends State<ToolboxScreen> {
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: TurkTheme.accent)))),
               TurkTheme.notice('Toolbox sahte varlık veya ücretsiz model listelemez. Roblox Creator Marketplace varlıkları resmî OAuth kapsamında üçüncü taraflara sunulmaz; kendi varlıklarınız Asset ID ile kullanılabilir.'),
               TurkTheme.sectionTitle('Yerel Luau şablonları (gerçek kod)'),
-              DropdownButtonFormField<String>(value: _template, dropdownColor: TurkTheme.surface,
+              DropdownButtonFormField<String>(initialValue: _template, dropdownColor: TurkTheme.surface,
                 items: const ['leaderstats', 'remote_event_server', 'remote_event_client', 'module_script', 'touch_handler']
                   .map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(color: TurkTheme.text)))).toList(),
                 onChanged: (v) => setState(() => _template = v ?? 'leaderstats')),
