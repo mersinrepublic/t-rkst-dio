@@ -141,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: _server,
                         keyboardType: TextInputType.url,
                         autocorrect: false,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'TÜRK STÜDİO API adresi',
                           hintText: defaultTargetPlatform == TargetPlatform.iOS
                               ? 'Simülatör: localhost:8080 · iPhone: 192.168.1.20:8080'
